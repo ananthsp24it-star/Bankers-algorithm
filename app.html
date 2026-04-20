@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Banker's Algorithm Simulator | Deadlock Avoidance</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #e9f0f5 0%, #d9e2ec 100%);
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .sim-card {
+      max-width: 1400px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      backdrop-filter: blur(0px);
+      transition: all 0.2s;
+    }
+
+    .header {
+      background: #0b2b40;
+      padding: 1.5rem 2rem;
+      color: white;
+    }
+
+    .header h1 {
+      margin: 0 0 0.25rem;
+      font-weight: 600;
+      font-size: 1.9rem;
+      letter-spacing: -0.5px;
+    }
+
+    .header p {
+      margin: 0;
+      opacity: 0.85;
+      font-size: 1rem;
+    }
+
+    .content {
+      padding: 2rem;
+    }
+
+    .config-panel {
+      background: #f4f9fe;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      border: 1px solid #cbdde9;
+    }
+
+    .row-2col {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .input-group {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .input-group label {
+      font-weight: 600;
+      color: #0f3b4f;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #cbdde9;
+      border-radius: 1.2rem;
+      background: white;
+      transition: 0.2s;
+      font-weight: 500;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #2c7da0;
+      box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+    }
+
+    button {
+      background: #1f6e8c;
+      color: white;
+      border: none;
+      font-weight: bold;
+      padding: 0.7rem 1.6rem;
+      font-size: 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 0.5rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      background: #0e4e66;
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: #2c7da0;
+    }
+
+    .matrix-section {
+      margin: 2rem 0 1rem;
+      background: white;
+      border-radius: 1.5rem;
+      padding: 1rem;
+      border: 1px solid #dce5ec;
+    }
+
+    .matrix-title {
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #1f5e7a;
+      margin-bottom: 1rem;
+      padding-left: 0.5rem;
+      border-left: 5px solid #1f6e8c;
+    }
+
+    .matrix-grid {
+      overflow-x: auto;
+      margin-bottom: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    th, td {
+      border: 1px solid #cbdde9;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #e6f0f7;
+      color: #0b2b40;
+      font-weight: 700;
+    }
+
+    input.matrix-input {
+      width: 70px;
+      text-align: center;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid #c0d2df;
+      font-size: 0.85rem;
+    }
+
+    .result-area {
+      background: #eef3fc;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      border-left: 8px solid #1f6e8c;
+    }
+
+    .safe-sequence {
+      background: #d9f0ec;
+      padding: 0.8rem 1rem;
+      border-radius: 1rem;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 1.1rem;
+      word-break: break-word;
+    }
+
+    .status-safe {
+      color: #0f6e3f;
+      background: #e0f2e9;
+      display: inline-block;
+      padding: 0.3rem 1rem;
+      border-radius: 2rem;
+      font-weight: bold;
+    }
+
+    .status-unsafe {
+      color: #b13e3e;
+      background: #ffe6e6;
+      display: inline-block;
+      padding: 0.3rem 1rem;
+      border-radius: 2rem;
+      font-weight: bold;
+    }
+
+    .error-message {
+      color: #c7254e;
+      background: #f9e6ec;
+      padding: 0.8rem;
+      border-radius: 1rem;
+      margin-top: 1rem;
+    }
+
+    hr {
+      margin: 1rem 0;
+      border-color: #cbdde9;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #5a7b8c;
+      padding: 1rem;
+      border-top: 1px solid #cbdde9;
+    }
+
+    @media (max-width: 700px) {
+      .content {
+        padding: 1rem;
+      }
+      input.matrix-input {
+        width: 55px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sim-card">
+  <div class="header">
+    <h1>🔐 Banker's Algorithm Simulator</h1>
+    <p>Deadlock Avoidance | Need Matrix | Safe Sequence Detection</p>
+  </div>
+
+  <div class="content">
+    <!-- Configuration Panel -->
+    <div class="config-panel">
+      <div class="row-2col">
+        <div class="input-group">
+          <label>📊 Number of Processes (n)</label>
+          <input type="number" id="numProc" min="1" max="10" value="5" step="1">
+        </div>
+        <div class="input-group">
+          <label>📀 Number of Resource Types (m)</label>
+          <input type="number" id="numRes" min="1" max="10" value="3" step="1">
+        </div>
+        <div class="input-group" style="flex:0.5;">
+          <label>⚙️ </label>
+          <button id="initBtn">Initialize Matrices</button>
+        </div>
+      </div>
+      <div class="row-2col">
+        <small style="color:#2c697b;">✅ No negative values allowed. Enter integers (≥0). After changing n/m, click INIT to resize.</small>
+      </div>
+    </div>
+
+    <!-- Dynamic Matrix Panels -->
+    <div id="matrixContainer">
+      <!-- Allocation, Max, Available will be injected -->
+    </div>
+
+    <div style="display: flex; justify-content: center; gap: 1rem; margin: 1rem 0 0.5rem;">
+      <button id="computeBtn" style="background:#1b5e6e; padding: 0.8rem 2rem;">✨ Calculate Need & Safe Sequence ✨</button>
+      <button id="resetBtn" class="btn-secondary">⟳ Reset to Example</button>
+    </div>
+
+    <!-- Results Area -->
+    <div id="resultPanel" class="result-area">
+      <div style="font-weight:700; margin-bottom: 10px;">📌 Need Matrix</div>
+      <div id="needMatrixDisplay" style="overflow-x: auto; margin-bottom: 20px;">—</div>
+      <div style="font-weight:700; margin-bottom: 6px;">🔍 System State</div>
+      <div id="safetyStatus"></div>
+      <div id="safeSeqDisplay" class="safe-sequence" style="margin-top: 12px;"></div>
+      <div id="validationError" class="error-message" style="display: none;"></div>
+    </div>
+    <footer>
+      Banker's Algorithm | Allocation + Max + Available → Need = Max - Allocation | Checks safety using work/finish
+    </footer>
+  </div>
+</div>
+
+<script>
+  // ---------- Global state ----------
+  let processes = 5;
+  let resources = 3;
+  let allocationMatrix = [];
+  let maxMatrix = [];
+  let availableVector = [];
+
+  // DOM elements
+  const numProcInput = document.getElementById('numProc');
+  const numResInput = document.getElementById('numRes');
+  const initBtn = document.getElementById('initBtn');
+  const computeBtn = document.getElementById('computeBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const matrixContainer = document.getElementById('matrixContainer');
+  const needMatrixDisplay = document.getElementById('needMatrixDisplay');
+  const safetyStatusDiv = document.getElementById('safetyStatus');
+  const safeSeqDisplaySpan = document.getElementById('safeSeqDisplay');
+  const validationErrorDiv = document.getElementById('validationError');
+
+  // Helper: validate non-negative for all matrix inputs (called before compute)
+  function validateAllMatricesNonNegative() {
+    // allocation checks
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        const allocVal = getMatrixInputValue('alloc', i, j);
+        if (allocVal === null || isNaN(allocVal) || allocVal < 0) return false;
+        const maxVal = getMatrixInputValue('max', i, j);
+        if (maxVal === null || isNaN(maxVal) || maxVal < 0) return false;
+      }
+    }
+    for (let j = 0; j < resources; j++) {
+      const availVal = getAvailableInputValue(j);
+      if (availVal === null || isNaN(availVal) || availVal < 0) return false;
+    }
+    return true;
+  }
+
+  function getMatrixInputValue(type, row, col) {
+    const inputId = `${type}_${row}_${col}`;
+    const el = document.getElementById(inputId);
+    if (!el) return null;
+    const val = parseInt(el.value, 10);
+    return isNaN(val) ? null : val;
+  }
+
+  function getAvailableInputValue(col) {
+    const el = document.getElementById(`avail_${col}`);
+    if (!el) return null;
+    const val = parseInt(el.value, 10);
+    return isNaN(val) ? null : val;
+  }
+
+  // read current matrices from UI (for compute)
+  function readMatricesFromUI() {
+    const alloc = Array(processes).fill().map(() => Array(resources).fill(0));
+    const max = Array(processes).fill().map(() => Array(resources).fill(0));
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        const a = getMatrixInputValue('alloc', i, j);
+        const m = getMatrixInputValue('max', i, j);
+        if (a !== null) alloc[i][j] = a;
+        if (m !== null) max[i][j] = m;
+      }
+    }
+    const avail = [];
+    for (let j = 0; j < resources; j++) {
+      const v = getAvailableInputValue(j);
+      avail.push(v !== null ? v : 0);
+    }
+    return { alloc, max, avail };
+  }
+
+  // compute Need matrix: Need[i][j] = Max[i][j] - Allocation[i][j]
+  function computeNeedMatrix(max, alloc) {
+    const need = Array(processes).fill().map(() => Array(resources).fill(0));
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        need[i][j] = max[i][j] - alloc[i][j];
+      }
+    }
+    return need;
+  }
+
+  // Banker's safety algorithm
+  function isSafeState(alloc, max, avail, processesCount, resCount) {
+    const need = computeNeedMatrix(max, alloc);
+    let work = [...avail];
+    const finish = Array(processesCount).fill(false);
+    const safeSeq = [];
+
+    // copy for temporary work modification
+    let workCopy = [...work];
+    let finishCopy = [...finish];
+    let found;
+    for (let count = 0; count < processesCount; count++) {
+      found = false;
+      for (let p = 0; p < processesCount; p++) {
+        if (!finishCopy[p]) {
+          let canAllocate = true;
+          for (let j = 0; j < resCount; j++) {
+            if (need[p][j] > workCopy[j]) {
+              canAllocate = false;
+              break;
+            }
+          }
+          if (canAllocate) {
+            for (let j = 0; j < resCount; j++) {
+              workCopy[j] += alloc[p][j];
+            }
+            safeSeq.push(p);
+            finishCopy[p] = true;
+            found = true;
+          }
+        }
+      }
+      if (!found) break;
+    }
+
+    const isSafe = finishCopy.every(flag => flag === true);
+    return { isSafe, safeSequence: isSafe ? safeSeq : [] };
+  }
+
+  // Render Need matrix nicely and safety status
+  function renderResults() {
+    const { alloc, max, avail } = readMatricesFromUI();
+    // additional validation: for each process, need[i][j] >=0 ?
+    let needValid = true;
+    let needMatrixRaw = Array(processes).fill().map(() => Array(resources).fill(0));
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        const needVal = max[i][j] - alloc[i][j];
+        needMatrixRaw[i][j] = needVal;
+        if (needVal < 0) needValid = false;
+      }
+    }
+
+    if (!needValid) {
+      validationErrorDiv.style.display = 'block';
+      validationErrorDiv.innerHTML = '❌ Validation Error: Need matrix has negative values! (Max must be ≥ Allocation for every resource). Please correct inputs.';
+      needMatrixDisplay.innerHTML = '<span style="color:#b13e3e;">Invalid inputs — Need cannot be negative.</span>';
+      safetyStatusDiv.innerHTML = '';
+      safeSeqDisplaySpan.innerHTML = '';
+      return false;
+    }
+
+    // Additional global check: total allocated per resource should not exceed available + allocated sum? Actually banker doesn't require, but we show warning if any available negative is already caught.
+    for (let j = 0; j < resources; j++) {
+      if (avail[j] < 0) {
+        validationErrorDiv.style.display = 'block';
+        validationErrorDiv.innerHTML = `❌ Available[${j}] cannot be negative.`;
+        return false;
+      }
+    }
+
+    validationErrorDiv.style.display = 'none';
+
+    // Build Need Matrix HTML table
+    let needHtml = `<table style="min-width: 200px;"><thead><tr><th>Process \\ Resource</th>`;
+    for (let r = 0; r < resources; r++) needHtml += `<th>R${r+1}</th>`;
+    needHtml += `</tr></thead><tbody>`;
+    for (let i = 0; i < processes; i++) {
+      needHtml += `<tr><td style="background:#f1f6fa; font-weight:bold;">P${i}</td>`;
+      for (let j = 0; j < resources; j++) {
+        needHtml += `<td>${needMatrixRaw[i][j]}</td>`;
+      }
+      needHtml += `</tr>`;
+    }
+    needHtml += `</tbody></table>`;
+    needMatrixDisplay.innerHTML = needHtml;
+
+    // Compute safety
+    const { isSafe, safeSequence } = isSafeState(alloc, max, avail, processes, resources);
+    if (isSafe) {
+      safetyStatusDiv.innerHTML = `<div class="status-safe">✅ SYSTEM IS IN SAFE STATE (Deadlock Avoided)</div>`;
+      let seqStr = safeSequence.map(pid => `P${pid}`).join(' → ');
+      safeSeqDisplaySpan.innerHTML = `🔗 <strong>Safe Sequence:</strong>  ${seqStr}`;
+    } else {
+      safetyStatusDiv.innerHTML = `<div class="status-unsafe">⚠️ SYSTEM IS IN UNSAFE STATE (Potential Deadlock)</div>`;
+      safeSeqDisplaySpan.innerHTML = `❌ No safe sequence exists. The system might enter deadlock.`;
+    }
+    return true;
+  }
+
+  // dynamically generate matrix input tables
+  function generateMatrixInputs() {
+    processes = parseInt(numProcInput.value, 10);
+    resources = parseInt(numResInput.value, 10);
+    if (isNaN(processes) || processes < 1) processes = 1;
+    if (isNaN(resources) || resources < 1) resources = 1;
+    numProcInput.value = processes;
+    numResInput.value = resources;
+
+    // Build full UI
+    let html = `
+      <div class="matrix-section">
+        <div class="matrix-title">📋 Allocation Matrix (currently allocated resources per process)</div>
+        <div class="matrix-grid">
+          <table id="allocTable">
+            <thead><tr><th>Process \\ Resource</th>`;
+    for (let r = 0; r < resources; r++) html += `<th>R${r+1}</th>`;
+    html += `</tr></thead><tbody>`;
+    for (let i = 0; i < processes; i++) {
+      html += `<tr><td style="background:#f4f9fe; font-weight:600;">P${i}</td>`;
+      for (let j = 0; j < resources; j++) {
+        let defaultValue = 0;
+        if (allocationMatrix[i] && allocationMatrix[i][j] !== undefined) defaultValue = allocationMatrix[i][j];
+        else if (i === 0 && j === 0) defaultValue = 0;
+        html += `<td><input class="matrix-input" type="number" id="alloc_${i}_${j}" value="${defaultValue}" step="1" min="0"></td>`;
+      }
+      html += `</tr>`;
+    }
+    html += `</tbody></table>
+        </div>
+      </div>
+
+      <div class="matrix-section">
+        <div class="matrix-title">📈 Maximum (Max) Matrix (max demand per process)</div>
+        <div class="matrix-grid">
+          <table id="maxTable"><thead><tr><th>Process \\ Resource</th>`;
+    for (let r = 0; r < resources; r++) html += `<th>R${r+1}</th>`;
+    html += `</tr></thead><tbody>`;
+    for (let i = 0; i < processes; i++) {
+      html += `<tr><td style="background:#f4f9fe; font-weight:600;">P${i}</td>`;
+      for (let j = 0; j < resources; j++) {
+        let defaultValue = 0;
+        if (maxMatrix[i] && maxMatrix[i][j] !== undefined) defaultValue = maxMatrix[i][j];
+        else if (i === 0 && j === 0) defaultValue = 7; // example hint but not forced
+        else defaultValue = 0;
+        html += `<td><input class="matrix-input" type="number" id="max_${i}_${j}" value="${defaultValue}" step="1" min="0"></td>`;
+      }
+      html += `</tr>`;
+    }
+    html += `</tbody></table>
+        </div>
+      </div>
+
+      <div class="matrix-section">
+        <div class="matrix-title">💾 Available Vector (currently free instances)</div>
+        <div class="matrix-grid">
+          <table style="width: auto;"><thead><tr><th>Resource Type</th>`;
+    for (let r = 0; r < resources; r++) html += `<th>R${r+1}</th>`;
+    html += `</tr></thead><tbody><tr><td style="background:#f4f9fe;">Available</td>`;
+    for (let j = 0; j < resources; j++) {
+      let defVal = 0;
+      if (availableVector[j] !== undefined) defVal = availableVector[j];
+      else if (j === 0) defVal = 5; // nice example default
+      html += `<td><input class="matrix-input" type="number" id="avail_${j}" value="${defVal}" step="1" min="0"></td>`;
+    }
+    html += `</tr></tbody></table>
+        </div>
+      </div>
+    `;
+    matrixContainer.innerHTML = html;
+  }
+
+  // set example data: known safe state (5 processes, 3 resources) from classic textbook example
+  function loadExampleData() {
+    processes = 5;
+    resources = 3;
+    numProcInput.value = processes;
+    numResInput.value = resources;
+    // Classic example:
+    // Allocation
+    allocationMatrix = [
+      [0, 1, 0],
+      [2, 0, 0],
+      [3, 0, 2],
+      [2, 1, 1],
+      [0, 0, 2]
+    ];
+    // Max
+    maxMatrix = [
+      [7, 5, 3],
+      [3, 2, 2],
+      [9, 0, 2],
+      [2, 2, 2],
+      [4, 3, 3]
+    ];
+    // Available
+    availableVector = [3, 3, 2];
+    generateMatrixInputs();
+    // after generating, populate inputs with example values
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        const allocInput = document.getElementById(`alloc_${i}_${j}`);
+        if (allocInput) allocInput.value = allocationMatrix[i][j];
+        const maxInput = document.getElementById(`max_${i}_${j}`);
+        if (maxInput) maxInput.value = maxMatrix[i][j];
+      }
+    }
+    for (let j = 0; j < resources; j++) {
+      const availInput = document.getElementById(`avail_${j}`);
+      if (availInput) availInput.value = availableVector[j];
+    }
+  }
+
+  // initialization based on current n, m and preserve some dummy default values (zero matrices)
+  function initializeEmptyMatrices() {
+    processes = parseInt(numProcInput.value, 10);
+    resources = parseInt(numResInput.value, 10);
+    if (processes < 1) processes = 1;
+    if (resources < 1) resources = 1;
+    numProcInput.value = processes;
+    numResInput.value = resources;
+    // init storage to zeros
+    allocationMatrix = Array(processes).fill().map(() => Array(resources).fill(0));
+    maxMatrix = Array(processes).fill().map(() => Array(resources).fill(0));
+    availableVector = Array(resources).fill(0);
+    // set some friendly default: available[0]=5, others 2 if >1
+    for (let j = 0; j < resources; j++) {
+      availableVector[j] = (j === 0) ? 5 : 2;
+    }
+    generateMatrixInputs();
+  }
+
+  // read current values from inputs into internal matrices (for reset but not essential)
+  function syncFromInputsToMemory() {
+    for (let i = 0; i < processes; i++) {
+      for (let j = 0; j < resources; j++) {
+        const aVal = getMatrixInputValue('alloc', i, j);
+        const mVal = getMatrixInputValue('max', i, j);
+        if (aVal !== null) allocationMatrix[i][j] = aVal;
+        if (mVal !== null) maxMatrix[i][j] = mVal;
+      }
+    }
+    for (let j = 0; j < resources; j++) {
+      const av = getAvailableInputValue(j);
+      if (av !== null) availableVector[j] = av;
+    }
+  }
+
+  // Event listeners
+  initBtn.addEventListener('click', () => {
+    initializeEmptyMatrices();
+    // clear result area
+    needMatrixDisplay.innerHTML = '—';
+    safetyStatusDiv.innerHTML = '';
+    safeSeqDisplaySpan.innerHTML = '';
+    validationErrorDiv.style.display = 'none';
+  });
+
+  resetBtn.addEventListener('click', () => {
+    loadExampleData();
+    needMatrixDisplay.innerHTML = '—';
+    safetyStatusDiv.innerHTML = '';
+    safeSeqDisplaySpan.innerHTML = '';
+    validationErrorDiv.style.display = 'none';
+  });
+
+  computeBtn.addEventListener('click', () => {
+    // re-sync processes & resources from spinner, update internal dims
+    processes = parseInt(numProcInput.value, 10);
+    resources = parseInt(numResInput.value, 10);
+    if (isNaN(processes) || processes < 1) processes = 1;
+    if (isNaN(resources) || resources < 1) resources = 1;
+    numProcInput.value = processes;
+    numResInput.value = resources;
+    // ensure UI tables match dimensions (if user changed n/m without init, but we can auto-regenerate? safer: regenerate to avoid mismatch)
+    // but if they directly change n/m and click compute, tables might have wrong rows. So we reinitialize structure from current n/m but preserve values where possible?
+    // To avoid complexity: we will call a resize that keeps existing values if same dims, else clean. For simplicity, we enforce correct dimensions by using generateMatrixInputs
+    // but that may overwrite unsaved. Better: sync dims first.
+    if (document.querySelectorAll('#allocTable tbody tr').length !== processes) {
+      // mismatch: regenerate using current stored matrices or create default
+      initializeEmptyMatrices();
+    } else {
+      // just ensure resources columns consistency, but we trust generate function earlier.
+      // nothing needed
+    }
+    // Now validate non-negative
+    const isValid = validateAllMatricesNonNegative();
+    if (!isValid) {
+      validationErrorDiv.style.display = 'block';
+      validationErrorDiv.innerHTML = '❌ Invalid input: Negative values detected. Please enter non-negative integers only.';
+      return;
+    }
+    renderResults();
+  });
+
+  // On window load: load example data
+  window.addEventListener('DOMContentLoaded', () => {
+    loadExampleData();
+  });
+</script>
+</body>
+</html>
